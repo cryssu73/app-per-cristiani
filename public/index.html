@@ -19,7 +19,7 @@
 
 <nav id="tabs" class="tabs" hidden>
   <button data-tab="acasa" class="active">Acasă</button>
-  <button data-tab="biblie">Biblie</button>
+  <button data-tab="biblie">Biblia</button>
   <button data-tab="rugaciuni">Rugăciuni</button>
   <button data-tab="muzica">Muzică</button>
   <button data-tab="evenimente">Evenimente</button>
@@ -52,6 +52,13 @@
       </div>
     </div>
     <div class="card">
+      <h2>📖 Biblia</h2>
+      <p>Citește Biblia Cornilescu, pe cărți, capitole și versete.</p>
+      <button id="openBibleBtn" class="btn-primary">📖 Biblia</button>
+      <button id="shareAppBtn" class="btn-secondary">🔗 Distribuie aplicația</button>
+      <p id="shareMsg" class="muted"></p>
+    </div>
+    <div class="card">
       <h2>Donează</h2>
       <p>Susține această lucrare cu o donație prin PayPal.</p>
       <a id="donateBtn" class="btn-donate" href="https://www.paypal.com/donate" target="_blank" rel="noopener">💛 Donează cu PayPal</a>
@@ -65,9 +72,19 @@
   </section>
 
   <section id="tab-biblie" class="tab-panel" hidden>
-    <div class="card"><h2>Biblia — citește și urmărește progresul</h2>
+    <div class="card"><h2>📖 Biblia — Cornilescu</h2>
+      <p class="muted">Alege cartea, capitolul și versetul. Text integral, Biblia Cornilescu (1921): 66 de cărți, 1189 de capitole.</p>
       <label>Carte <select id="bookSel"></select></label>
-      <label>Capitol <input id="chapInput" type="number" min="1" max="150" value="1"></label>
+      <label>Capitol <select id="chapSel"></select></label>
+      <label>Verset <select id="verseSel"></select></label>
+      <div class="bible-nav">
+        <button id="prevChapBtn" class="btn-secondary">‹ Capitolul anterior</button>
+        <button id="nextChapBtn" class="btn-secondary">Capitolul următor ›</button>
+        <button id="shareBibleBtn" class="btn-secondary">🔗 Distribuie</button>
+      </div>
+      <h3 id="bibleRef"></h3>
+      <div id="bibleText"><p class="muted">Se încarcă Biblia…</p></div>
+      <p id="bibleMsg" class="muted"></p>
       <button id="markReadBtn" class="btn-primary">Am citit acest capitol ✓</button>
       <p id="readingMsg" class="muted"></p>
       <div id="readingList" class="muted"></div>
