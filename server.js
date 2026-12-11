@@ -14,9 +14,22 @@ const { DatabaseSync } = require('node:sqlite');
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
 const DATA_DIR = path.join(__dirname, 'data');
-const UPLOAD_DIR = path.join(__dirname, 'uploads');
+// Uploads live INSIDE the data dir, so a single Railway volume mounted on
+// /app/data persists both the database and the MP3s. Railway allows only
+// one volume per service, so uploads cannot have their own /app/uploads volume.
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+// Move any MP3s uploaded before this change from the old uploads/ folder.
+try {
+  const oldDir = path.join(__dirname, 'uploads');
+  if (fs.existsSync(oldDir)) {
+    for (const f of fs.readdirSync(oldDir)) {
+      const src = path.join(oldDir, f), dst = path.join(UPLOAD_DIR, f);
+      if (fs.statSync(src).isFile() && !fs.existsSync(dst)) fs.renameSync(src, dst);
+    }
+  }
+} catch {}
 
 const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
 db.exec(`PRAGMA journal_mode = WAL;
