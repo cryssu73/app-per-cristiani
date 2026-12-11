@@ -85,10 +85,105 @@ async function loadAll() {
   $('#msgList').innerHTML = msgs.messages.map((m) => `<li><b>${esc(m.author)}</b> <span class="muted">${esc(m.created_at)}</span><br>${esc(m.text)}</li>`).join('') || '<li>Niciun mesaj încă.</li>';
   const reqs = await api('/api/prayer-requests');
   $('#prayerReqList').innerHTML = reqs.requests.map((r) => `<li><b>${esc(r.display_author || r.author)}</b>${r.anonymous ? ' <span class="muted">(anonim)</span>' : ''}<br>${esc(r.text)}${r.reason ? `<br><i>Motiv: ${esc(r.reason)}</i>` : ''}<br><button class="btn-secondary" onclick="prayFor(${r.id}, this)">🙏 M-am rugat (${r.prayed_count})</button></li>`).join('') || '<li>Nicio cerere deocamdată.</li>';
-  const books = ['Geneza', 'Exodul', 'Psalmii', 'Proverbe', 'Isaia', 'Matei', 'Marcu', 'Luca', 'Ioan', 'Faptele Apostolilor', 'Romani'];
-  $('#bookSel').innerHTML = books.map((b) => `<option>${b}</option>`).join('');
+  await initBible();
   const prog = await api('/api/reading');
   $('#readingList').innerHTML = prog.progress.length ? 'Capitole citite: ' + prog.progress.map((p) => `${esc(p.book)} ${p.chapter}`).join(', ') : 'Niciun capitol marcat încă.';
+}
+// ---- Biblia Cornilescu: carte / capitol / verset ----
+// Butonul "📖 Biblia" de pe Acasă deschide tab-ul Biblie; selectoarele aleg
+// cartea (toate cele 66), capitolul (doar cele valide pentru carte) și
+// versetul (sare la verset și îl evidențiază în capitol).
+let bibleBooks = null, bibleBookId = 1, bibleChapter = 1, bibleVerse = 0;
+async function loadBibleBooks() {
+  if (bibleBooks) return bibleBooks;
+  const d = await api('/api/bible/books');
+  bibleBooks = d.books;
+  $('#bookSel').innerHTML = bibleBooks.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
+  $('#bookSel').value = String(bibleBookId);
+  return bibleBooks;
+}
+function fillChapterSel() {
+  const book = bibleBooks.find((b) => b.id === bibleBookId);
+  $('#chapSel').innerHTML = Array.from({ length: book.chapters }, (_, i) => `<option value="${i + 1}">Capitolul ${i + 1}</option>`).join('');
+  $('#chapSel').value = String(bibleChapter);
+}
+function highlightVerse() {
+  document.querySelectorAll('.bible-verse').forEach((el) => el.classList.remove('bible-verse-hl'));
+  if (!bibleVerse) return;
+  const el = document.getElementById('bible-v-' + bibleVerse);
+  if (el) { el.classList.add('bible-verse-hl'); el.scrollIntoView({ block: 'center' }); }
+}
+async function loadBibleChapter() {
+  fillChapterSel();
+  const d = await api(`/api/bible/${bibleBookId}/${bibleChapter}`);
+  $('#verseSel').innerHTML = '<option value="0">— tot capitolul —</option>' + d.verses.map((v) => `<option value="${v.n}">Versetul ${v.n}</option>`).join('');
+  $('#verseSel').value = String(bibleVerse);
+  $('#bibleRef').textContent = `${d.book} ${d.chapter}`;
+  $('#bibleText').innerHTML = d.verses.map((v) => `<p id="bible-v-${v.n}" class="bible-verse"><span class="bible-num">${v.n}</span> ${esc(v.text)}</p>`).join('');
+  $('#bibleMsg').textContent = '';
+  highlightVerse();
+}
+async function initBible() {
+  // Deep link: #biblie-<carte>-<capitol>[-<verset>] (de la butonul Distribuie)
+  if (!window._bibleHashRead) {
+    window._bibleHashRead = true;
+    const m = location.hash.match(/^#biblie-(\d+)-(\d+)(?:-(\d+))?$/);
+    if (m) { bibleBookId = Number(m[1]); bibleChapter = Number(m[2]); bibleVerse = m[3] ? Number(m[3]) : 0; }
+  }
+  try {
+    await loadBibleBooks();
+    if (window._bibleWired) { await loadBibleChapter(); return; }
+    window._bibleWired = true;
+    $('#bookSel').onchange = async () => { bibleBookId = Number($('#bookSel').value); bibleChapter = 1; bibleVerse = 0; await loadBibleChapter(); };
+    $('#chapSel').onchange = async () => { bibleChapter = Number($('#chapSel').value); bibleVerse = 0; await loadBibleChapter(); };
+    $('#verseSel').onchange = () => { bibleVerse = Number($('#verseSel').value); highlightVerse(); };
+    $('#prevChapBtn').onclick = async () => {
+      if (bibleChapter > 1) bibleChapter--;
+      else if (bibleBookId > 1) { bibleBookId--; bibleChapter = bibleBooks.find((b) => b.id === bibleBookId).chapters; }
+      else return;
+      bibleVerse = 0; $('#bookSel').value = String(bibleBookId); await loadBibleChapter();
+    };
+    $('#nextChapBtn').onclick = async () => {
+      const book = bibleBooks.find((b) => b.id === bibleBookId);
+      if (bibleChapter < book.chapters) bibleChapter++;
+      else if (bibleBookId < bibleBooks.length) { bibleBookId++; bibleChapter = 1; }
+      else return;
+      bibleVerse = 0; $('#bookSel').value = String(bibleBookId); await loadBibleChapter();
+    };
+    $('#shareBibleBtn').onclick = async () => {
+      const book = bibleBooks.find((b) => b.id === bibleBookId);
+      const ref = bibleVerse ? `${book.name} ${bibleChapter}:${bibleVerse}` : `${book.name} ${bibleChapter}`;
+      let text = `${ref} — Biblia Cornilescu, App per Cristiani`;
+      if (bibleVerse) {
+        const el = document.getElementById('bible-v-' + bibleVerse);
+        if (el) text = `„${el.textContent.replace(/^\d+\s*/, '')}” — ${ref}, App per Cristiani`;
+      }
+      const url = `${location.origin}${location.pathname}#biblie-${bibleBookId}-${bibleChapter}${bibleVerse ? '-' + bibleVerse : ''}`;
+      await shareLink('App per Cristiani — ' + ref, text, url, $('#bibleMsg'));
+    };
+    await loadBibleChapter();
+  } catch (e) { $('#bibleMsg').textContent = 'Biblia nu s-a putut încărca.'; }
+}
+// ---- Distribuie (Share) ----
+// Butonul principal distribuie APLICAȚIA (linkul ei). În tab-ul Biblie,
+// butonul Distribuie trimite referința curentă (carte, capitol, verset) cu
+// tot cu link — linkul deschide direct pasajul respectiv.
+// Pe telefon folosește meniul nativ de distribuire (WhatsApp, Facebook...);
+// altfel copiază linkul, ca să-l lipească utilizatorul oriunde.
+async function shareLink(title, text, url, msgEl) {
+  const setMsg = (m) => { if (msgEl) msgEl.textContent = m; };
+  if (navigator.share) {
+    try { await navigator.share({ title, text, url }); setMsg('Mulțumim pentru distribuire!'); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const full = text ? text + '\n' + url : url;
+  try { await navigator.clipboard.writeText(full); setMsg('Link copiat! Îl poți lipi oriunde (WhatsApp, Facebook, mesaj).'); }
+  catch {
+    try {
+      const ta = document.createElement('textarea'); ta.value = full; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove(); setMsg('Link copiat! Îl poți lipi oriunde (WhatsApp, Facebook, mesaj).');
+    } catch { setMsg('Copiază linkul: ' + url); }
+  }
 }
 window.playTrack = (src, title) => { const a = $('#player'); a.src = src; a.play(); };
 window.prayFor = async (id, btn) => { await api('/api/prayer-requests/' + id + '/pray', { method: 'POST', body: '{}' }); btn.textContent = '🙏 M-am rugat ✓'; loadAll(); };
@@ -114,7 +209,11 @@ $('#fishBtn').onclick = async () => {
 };
 $('#msgBtn').onclick = async () => { try { await api('/api/messages', { method: 'POST', body: JSON.stringify({ text: $('#msgText').value }) }); $('#msgText').value = ''; loadAll(); } catch (e) { alert(e.message); } };
 $('#prayerReqBtn').onclick = async () => { try { await api('/api/prayer-requests', { method: 'POST', body: JSON.stringify({ text: $('#prayerReqText').value, reason: $('#prayerReqReason').value, anonymous: $('#prayerReqAnon').checked }) }); $('#prayerReqText').value = ''; $('#prayerReqReason').value = ''; $('#prayerReqAnon').checked = false; alert('Cererea ta a apărut imediat în lista comunității.'); loadAll(); } catch (e) { alert(e.message); } };
-$('#markReadBtn').onclick = async () => { try { await api('/api/reading', { method: 'POST', body: JSON.stringify({ book: $('#bookSel').value, chapter: Number($('#chapInput').value) }) }); $('#readingMsg').textContent = 'Bravo! Capitol marcat ca citit.'; loadAll(); } catch (e) { alert(e.message); } };
+$('#markReadBtn').onclick = async () => { try { const book = bibleBooks ? bibleBooks.find((b) => b.id === Number($('#bookSel').value)) : null; await api('/api/reading', { method: 'POST', body: JSON.stringify({ book: book ? book.name : $('#bookSel').value, chapter: Number($('#chapSel').value) }) }); $('#readingMsg').textContent = 'Bravo! Capitol marcat ca citit.'; loadAll(); } catch (e) { alert(e.message); } };
+$('#openBibleBtn').onclick = () => { document.querySelector('#tabs button[data-tab="biblie"]').click(); };
+$('#shareAppBtn').onclick = async () => {
+  await shareLink('App per Cristiani', 'App per Cristiani — Dimineață pe lac: Cuvânt, rugăciune și comunitate.', location.origin + location.pathname, $('#shareMsg'));
+};
 
 async function loadAdmin() {
   const s = await api('/api/settings/public');
@@ -168,5 +267,5 @@ $('#addEventBtn').onclick = async () => { try { await api('/api/admin/events', {
 // Init
 (async () => {
   if (token) { try { me = (await api('/api/auth/me')).user; } catch { token = ''; localStorage.removeItem('token'); } }
-  renderAuth(); loadPublic(); if (me) loadAll();
+  renderAuth(); loadPublic(); if (me) { await loadAll(); if (/^#biblie-\d+-\d+/.test(location.hash)) document.querySelector('#tabs button[data-tab="biblie"]').click(); }
 })();
