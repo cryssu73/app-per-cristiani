@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App per Cristiani — Dimineață pe lac</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div class="sun" aria-hidden="true"></div>
+    <h1>App per Cristiani</h1>
+    <p class="subtitle">Dimineață pe lac — Cuvânt, rugăciune și comunitate</p>
+    <div id="authBox" class="auth-box"></div>
+  </div>
+  <div class="lake" aria-hidden="true"><div class="wave"></div><div class="wave w2"></div></div>
+</header>
+
+<nav id="tabs" class="tabs" hidden>
+  <button data-tab="acasa" class="active">Acasă</button>
+  <button data-tab="biblie">Biblie</button>
+  <button data-tab="rugaciuni">Rugăciuni</button>
+  <button data-tab="muzica">Muzică</button>
+  <button data-tab="evenimente">Evenimente</button>
+  <button data-tab="cereri">Susținere în rugăciune</button>
+  <button data-tab="mesaje">Mesaje</button>
+  <button data-tab="admin" id="adminTab" hidden>Admin</button>
+</nav>
+
+<main id="app" class="container" hidden>
+  <section id="tab-acasa" class="tab-panel">
+    <div class="card verse-card">
+      <h2>Versetul zilei</h2>
+      <p id="dailyVerse" class="verse-text">Se încarcă…</p>
+      <p id="dailyRef" class="verse-ref"></p>
+    </div>
+    <div class="card fishing-card">
+      <h2>Aruncă-ți mreaja</h2>
+      <p>Apasă butonul, așteaptă ca mreaja să se întoarcă din apă și primește un verset pescuit pentru tine.</p>
+      <div id="lakeScene" class="lake-scene">
+        <div class="boat" id="boat">⛵</div>
+        <div class="net" id="net" hidden>🎣</div>
+        <div class="ripple" id="ripple" hidden></div>
+      </div>
+      <button id="fishBtn" class="btn-primary">🎣 Aruncă-ți mreaja</button>
+      <p id="fishStatus" class="muted"></p>
+      <div id="fishResult" class="fish-result" hidden>
+        <p id="fishVerse" class="verse-text"></p>
+        <p id="fishRef" class="verse-ref"></p>
+        <p id="fishEnc" class="muted"></p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Donează</h2>
+      <p>Susține această lucrare cu o donație prin PayPal.</p>
+      <a id="donateBtn" class="btn-donate" href="https://www.paypal.com/donate" target="_blank" rel="noopener">💛 Donează cu PayPal</a>
+    </div>
+    <div class="card" id="section1Card" hidden><h2 id="section1Title"></h2><p id="section1Content"></p></div>
+    <div class="card" id="section2Card" hidden><h2 id="section2Title"></h2><p id="section2Content"></p></div>
+    <div class="card">
+      <a id="customBtn1" class="btn-secondary" hidden></a>
+      <a id="customBtn2" class="btn-secondary" hidden></a>
+    </div>
+  </section>
+
+  <section id="tab-biblie" class="tab-panel" hidden>
+    <div class="card"><h2>Biblia — citește și urmărește progresul</h2>
+      <label>Carte <select id="bookSel"></select></label>
+      <label>Capitol <input id="chapInput" type="number" min="1" max="150" value="1"></label>
+      <button id="markReadBtn" class="btn-primary">Am citit acest capitol ✓</button>
+      <p id="readingMsg" class="muted"></p>
+      <div id="readingList" class="muted"></div>
+    </div>
+    <div class="card"><h2>Biblioteca de versete</h2><div id="verseList"></div></div>
+  </section>
+
+  <section id="tab-rugaciuni" class="tab-panel" hidden>
+    <div class="card"><h2>Rugăciuni ghidate</h2><div id="prayerList"></div></div>
+  </section>
+
+  <section id="tab-muzica" class="tab-panel" hidden>
+    <div class="card"><h2>Muzică — player MP3 în aplicație</h2>
+      <p class="muted">Muzica se redă aici, în aplicație, fără YouTube. Doar administratorul încarcă muzică — vizitatorii doar ascultă.</p>
+      <audio id="player" controls preload="none"></audio>
+      <ul id="musicList" class="list"></ul>
+    </div>
+  </section>
+
+  <section id="tab-evenimente" class="tab-panel" hidden>
+    <div class="card"><h2>Evenimente</h2><ul id="eventList" class="list"></ul></div>
+  </section>
+
+  <section id="tab-cereri" class="tab-panel" hidden>
+    <div class="card prayer-support-card">
+      <h2>🙏 Cere susținere în rugăciune</h2>
+      <p>Ai nevoie de rugăciune? Scrie aici cererea ta și motivul ei — comunitatea se va ruga pentru tine. Cererea ta apare <b>imediat</b> în lista de mai jos, vizibilă tuturor, fără să aștepți aprobarea. Poți alege să rămâi anonim: atunci se va afișa „Anonim" în loc de numele tău.</p>
+      <label for="prayerReqText">Cererea ta</label>
+      <textarea id="prayerReqText" rows="3" placeholder="Scrie cererea ta de rugăciune… de exemplu: „Rugați-vă pentru mama mea, este bolnavă."></textarea>
+      <label for="prayerReqReason">Motivul cererii</label>
+      <textarea id="prayerReqReason" rows="2" placeholder="De ce ai nevoie de susținere în rugăciune? (opțional, dar îi ajută pe ceilalți să se roage mai concret)"></textarea>
+      <label class="check-row"><input id="prayerReqAnon" type="checkbox"> Vreau să rămân anonim (se va afișa „Anonim")</label>
+      <button id="prayerReqBtn" class="btn-primary">Trimite cererea de susținere</button>
+      <p class="muted">Cererea apare imediat în lista comunității. Administratorul o poate șterge ulterior doar dacă e nevoie.</p>
+    </div>
+    <div class="card"><h2>Cererile comunității — ne rugăm unii pentru alții</h2><p class="muted">Apasă „🙏 M-am rugat" pentru fiecare cerere pentru care te-ai rugat — numărul este vizibil tuturor.</p><ul id="prayerReqList" class="list"></ul></div>
+  </section>
+
+  <section id="tab-mesaje" class="tab-panel" hidden>
+    <div class="card"><h2>Mesaje — spațiul comunității</h2>
+      <textarea id="msgText" rows="3" placeholder="Scrie un mesaj pentru comunitate…"></textarea>
+      <button id="msgBtn" class="btn-primary">Trimite mesajul</button>
+      <ul id="msgList" class="list"></ul>
+    </div>
+  </section>
+
+  <section id="tab-admin" class="tab-panel" hidden>
+    <div class="card"><h2>Panou Admin</h2><p class="muted">Această secțiune este vizibilă doar pentru administrator. Membrii nu o văd și nu știu cine este administratorul.</p></div>
+    <div class="card"><h2>Link PayPal &amp; secțiuni goale</h2>
+      <label>Link PayPal <input id="setPaypal" type="url"></label>
+      <label>Secțiunea 1 — titlu <input id="setS1T"></label>
+      <label>Secțiunea 1 — conținut <textarea id="setS1C" rows="2"></textarea></label>
+      <label>Secțiunea 2 — titlu <input id="setS2T"></label>
+      <label>Secțiunea 2 — conținut <textarea id="setS2C" rows="2"></textarea></label>
+      <label>Buton 1 — text <input id="setB1L"></label>
+      <label>Buton 1 — link <input id="setB1U"></label>
+      <label>Buton 2 — text <input id="setB2L"></label>
+      <label>Buton 2 — link <input id="setB2U"></label>
+      <button id="saveSettingsBtn" class="btn-primary">Salvează setările</button>
+      <p id="settingsMsg" class="muted"></p>
+    </div>
+    <div class="card"><h2>Versetul zilei</h2>
+      <p class="muted">Versetul zilei îl pui tu, ca administrator, în fiecare zi. Vizitatorii doar îl citesc — nu îl pot schimba sau adăuga.</p>
+      <p>Versetul de azi: <b id="currentDailyVerse"></b></p>
+      <label>Alege un verset din bibliotecă <select id="dailyVerseSel"></select></label>
+      <p class="muted">sau scrie unul nou:</p>
+      <label>Referință <input id="dailyVerseRef" placeholder="ex. Ioan 3:16"></label>
+      <label>Text <textarea id="dailyVerseText" rows="2" placeholder="Textul versetului…"></textarea></label>
+      <button id="saveDailyVerseBtn" class="btn-primary">Setează versetul zilei</button>
+      <button id="clearDailyVerseBtn" class="btn-secondary">Revină la rotația automată</button>
+      <p id="dailyVerseMsg" class="muted"></p>
+    </div>
+    <div class="card"><h2>Încarcă muzică MP3</h2>
+      <p class="muted">Doar administratorul încarcă muzică aici. Vizitatorii nu văd această secțiune și nu pot încărca ei muzică — ei doar ascultă din tab-ul Muzică.</p>
+      <input id="musicTitle" placeholder="Titlul melodiei">
+      <input id="musicFile" type="file" accept="audio/*">
+      <button id="uploadMusicBtn" class="btn-primary">Încarcă</button>
+      <p id="uploadMsg" class="muted"></p>
+    </div>
+    <div class="card"><h2>Eveniment nou</h2>
+      <input id="evTitle" placeholder="Titlu"><input id="evDate" type="date"><input id="evDesc" placeholder="Descriere">
+      <button id="addEventBtn" class="btn-primary">Adaugă eveniment</button>
+    </div>
+    <div class="card"><h2>Cereri de rugăciune — moderare</h2><p class="muted">Cererile apar imediat, fără aprobare. Aici le poți doar șterge, dacă e nevoie. Dacă o cerere e anonimă, vezi totuși cine a trimis-o.</p><ul id="adminReqList" class="list"></ul></div>
+    <div class="card"><h2>Utilizatori</h2><ul id="userList" class="list"></ul></div>
+  </section>
+</main>
+
+<footer class="footer"><p>App per Cristiani • Versiunea Bibliei: Cornilescu • Făcută cu credință, pe malul lacului.</p></footer>
+<script src="/app.js"></script>
+</body>
+</html>
