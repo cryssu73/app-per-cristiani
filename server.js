@@ -206,6 +206,43 @@ app.get('/api/verse-of-the-day', (req, res) => {
   res.json({ verse: verses[day % verses.length], source: 'auto' });
 });
 app.get('/api/verses', (req, res) => res.json({ verses: db.prepare('SELECT * FROM verses ORDER BY id').all() }));
+// ---- Biblia Cornilescu (1921, domeniu public) ----
+// Text integral: 66 de cărți, 1189 de capitole, 31102 versete.
+// Sursa datelor: thiagobodruk/bible — json/ro_vdc.json ("Versiunea Dumitru
+// Cornilescu"); prima ediție 1921, domeniu public (scanul ediției 1921 este
+// marcat domeniu public și pe Wikimedia Commons). Fișierul local
+// bible/cornilescu.json este o copie curățată (diacritice moderne ș/ț și
+// spații corectate înainte de punctuație), cu numele cărților în română.
+// Fișierul stă în bible/, NU în data/ — volumul Railway montat pe /app/data
+// ar ascunde fișierele din imagine aflate sub data/.
+// API public (ca /api/verses): textul este domeniu public; tab-ul Biblie din
+// interfață rămâne vizibil doar după autentificare, ca până acum.
+let bibleData = null;
+function loadBible() {
+  if (bibleData) return bibleData;
+  bibleData = JSON.parse(fs.readFileSync(path.join(__dirname, 'bible', 'cornilescu.json'), 'utf8'));
+  return bibleData;
+}
+app.get('/api/bible/books', (req, res) => {
+  try {
+    const b = loadBible();
+    res.json({ translation: b.translation, books: b.books.map((bk, i) => ({ id: i + 1, name: bk.name, chapters: bk.chapters.length })) });
+  } catch (e) { res.status(500).json({ error: 'Biblia nu a putut fi încărcată.' }); }
+});
+app.get('/api/bible/:book/:chapter', (req, res) => {
+  try {
+    const b = loadBible();
+    const bookId = Number(req.params.book);
+    if (!Number.isInteger(bookId) || bookId < 1 || bookId > b.books.length)
+      return res.status(404).json({ error: 'Cartea nu există. Alegeți o carte între 1 și 66.' });
+    const book = b.books[bookId - 1];
+    const chapter = Number(req.params.chapter);
+    if (!Number.isInteger(chapter) || chapter < 1 || chapter > book.chapters.length)
+      return res.status(404).json({ error: `Capitol inexistent. ${book.name} are ${book.chapters.length} ${book.chapters.length === 1 ? 'capitol' : 'capitole'}.` });
+    res.json({ book_id: bookId, book: book.name, chapter, chapters: book.chapters.length,
+      verses: book.chapters[chapter - 1].map((text, i) => ({ n: i + 1, text })) });
+  } catch (e) { res.status(500).json({ error: 'Biblia nu a putut fi încărcată.' }); }
+});
 // Fishing: "Aruncă-ți mreaja" — a DIFFERENT verse every cast.
 // Bug fix (user report, 2026-12-10): the old code picked a fully random verse
 // with no memory, so it could return the same verse (e.g. Luca 5:5) again and
