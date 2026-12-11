@@ -130,3 +130,25 @@ app-cristiani-hosted/
 - `GET /api/settings/public` (link PayPal, secțiuni și butoane goale)
 - `POST /api/admin/music/upload` — **doar admin** (altfel 403)
 - `GET /api/admin/users`, `POST /api/admin/events`, `POST /api/admin/settings`, aprobări cereri etc. — **doar admin**
+
+## Biblia Cornilescu + butonul Distribuie (2026-12-11)
+
+- Tab-ul **Biblia** (și butonul **„📖 Biblia"** de pe Acasă) deschide Biblia
+  Cornilescu integrală: 66 de cărți, 1189 de capitole, 31102 versete, cu
+  selectoare pentru carte, capitol și verset (versetul ales este evidențiat
+  și se sare la el), navigare capitolul anterior/următor și marcarea
+  capitolului ca citit (progresul existent, nemodificat).
+- Textul stă în `bible/cornilescu.json` (nu în `data/` — volumul Railway de
+  pe `/app/data` ar ascunde fișierele din imagine de sub `data/`). Sursa:
+  thiagobodruk/bible — `json/ro_vdc.json` („Versiunea Dumitru Cornilescu");
+  prima ediție 1921, domeniu public. Copia locală este curățată (diacritice
+  moderne ș/ț, spații corectate înainte de punctuație).
+- API: `GET /api/bible/books` (lista celor 66 de cărți + nr. de capitole) și
+  `GET /api/bible/<carte 1-66>/<capitol>` (versetele numerotate). Public, ca
+  `/api/verses`; tab-ul rămâne vizibil doar după autentificare.
+- Butonul **„🔗 Distribuie aplicația"** (Acasă) distribuie linkul aplicației:
+  pe telefon deschide meniul nativ de distribuire (`navigator.share` —
+  WhatsApp, Facebook…), altfel copiază linkul. În tab-ul Biblie, butonul
+  **„🔗 Distribuie"** trimite referința curentă (carte, capitol, verset) cu
+  tot cu link; linkul de forma `#biblie-<carte>-<capitol>-<verset>` deschide
+  direct pasajul respectiv.
