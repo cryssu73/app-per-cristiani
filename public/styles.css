@@ -41,6 +41,10 @@ label{font-weight:bold}
 .prayer-support-card h2{font-size:1.35rem}
 .check-row{display:flex;gap:8px;align-items:center;font-weight:normal}
 .check-row input{width:auto;margin:6px 0}
-audio{width:100%}
+.bible-verse{line-height:1.7;margin:8px 0}
+.bible-num{font-weight:bold;color:var(--accent);margin-right:6px}
+.bible-verse-hl{background:#fff3bf;border-left:4px solid var(--accent2);padding:8px;border-radius:8px}
+.bible-nav{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.audio{width:100%}
 .footer{text-align:center;color:var(--muted);padding:20px;font-size:.9rem}
 @media(max-width:560px){.hero h1{font-size:1.7rem}}
